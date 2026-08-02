@@ -21,33 +21,40 @@ An arcade-style 3D racing game built with [Three.js](https://threejs.org/) for r
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (includes npm)
+- [Node.js](https://nodejs.org/) (includes npm) — v18 or later recommended
 
 ### Installation
 
-```bash
-npm install
-```
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/<your-username>/<your-repo>.git
+   cd <your-repo>
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-### Run in development mode
+### Running the Game
 
-```bash
-npm run dev
-```
+1. Start the development server:
+   ```bash
+   npm run dev
+   ```
+2. Open the local URL shown in the terminal (usually [http://localhost:5173](http://localhost:5173)) in your browser.
+3. Use the controls below to drive and race.
 
-Then open the local URL shown in the terminal (usually `http://localhost:5173`).
+### Building for Production
 
-### Build for production
-
-```bash
-npm run build
-```
-
-### Preview the production build
-
-```bash
-npm run preview
-```
+1. Create an optimized production build:
+   ```bash
+   npm run build
+   ```
+   The output is generated in the `dist/` folder.
+2. Preview the production build locally:
+   ```bash
+   npm run preview
+   ```
 
 ## Controls
 
@@ -91,3 +98,4 @@ src/
 ## License
 
 This project is currently unlicensed. Add a license file if you plan to share or open-source this project.
+

@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Beep Beep City 🚗</title>
+<style>
+  :root{
+    --sky-top:#5EC8F2;
+    --sky-bot:#BDEBFF;
+    --grass:#6CB144;
+    --road:#4A5058;
+    --sun:#FFD54F;
+    --coral:#FF7043;
+    --coral-dark:#E64A19;
+    --ink:#2E3440;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    overflow:hidden;
+    font-family:'Baloo 2','Comic Sans MS','Segoe UI',system-ui,sans-serif;
+    background:#5EC8F2;
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+
+  #game-wrap{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    height:100dvh;
+    display:flex;
+    flex-direction:column;
+    background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-bot) 60%);
+  }
+
+  /* ---------- Title Bar ---------- */
+  #title-bar{
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:6px 12px 2px;
+    z-index:20;
+    position:relative;
+  }
+  #title-bar h1{
+    margin:0;
+    font-size:clamp(16px,3.6vw,26px);
+    color:#fff;
+    text-shadow:0 3px 0 rgba(0,0,0,0.15), 0 0 12px rgba(255,255,255,0.4);
+    letter-spacing:1px;
+    font-weight:800;
+  }
+  #title-bar .emoji{ font-size:clamp(18px,4.4vw,28px); animation:wiggle 2.4s ease-in-out infinite; }
+  @keyframes wiggle{ 0%,100%{transform:rotate(-8deg);} 50%{transform:rotate(8deg);} }
+
+  /* ---------- View toggle ---------- */
+  #view-toggle{
+    position:absolute;
+    top:8px;
+    left:8px;
+    display:flex;
+    background:rgba(255,255,255,0.85);
+    border-radius:14px;
+    padding:3px;
+    gap:3px;
+    z-index:40;
+    box-shadow:0 3px 0 rgba(0,0,0,0.12);
+  }
+  #view-toggle button{
+    border:none;
+    background:transparent;
+    padding:6px 10px;
+    border-radius:10px;
+    font-size:12px;
+    font-weight:700;
+    color:var(--ink);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:4px;
+  }
+  #view-toggle button.active{
+    background:linear-gradient(180deg,var(--sun),#FFB300);
+    color:#5a3d00;
+    box-shadow:0 2px 0 rgba(0,0,0,0.15);
+  }
+
+  #mute-btn{
+    position:absolute;
+    top:8px;
+    right:8px;
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    border:none;
+    background:rgba(255,255,255,0.85);
+    box-shadow:0 3px 0 rgba(0,0,0,0.15);
+    font-size:17px;
+    cursor:pointer;
+    z-index:40;
+  }
+
+  /* ---------- Canvas area ---------- */
+  #canvas-area{
+    position:relative;
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  canvas{
+    display:block;
+    border-radius:16px;
+    box-shadow:0 8px 0 rgba(0,0,0,0.15), 0 12px 24px rgba(0,0,0,0.2);
+    background:#6CB144;
+    touch-action:none;
+  }
+
+  /* ---------- Controls ---------- */
+  #controls{
+    flex:0 0 auto;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));
+    gap:8px;
+    z-index:30;
+  }
+
+  .pad{
+    display:grid;
+    grid-template-columns:60px 60px 60px;
+    grid-template-rows:60px 60px 60px;
+    gap:5px;
+    justify-items:center;
+    align-items:center;
+  }
+
+  .arrow-btn{
+    width:60px;
+    height:60px;
+    border:none;
+    border-radius:16px;
+    background:linear-gradient(180deg,#FFFFFF 0%, #E8ECF0 100%);
+    box-shadow:0 6px 0 #B9C2CC, 0 8px 14px rgba(0,0,0,0.2);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:26px;
+    color:var(--ink);
+    cursor:pointer;
+    transition:transform 0.06s ease, box-shadow 0.06s ease;
+    touch-action:none;
+  }
+  .arrow-btn svg{ width:26px; height:26px; pointer-events:none; }
+  .arrow-btn.up   { grid-column:2; grid-row:1; }
+  .arrow-btn.left { grid-column:1; grid-row:2; }
+  .arrow-btn.right{ grid-column:3; grid-row:2; }
+  .arrow-btn.down { grid-column:2; grid-row:3; }
+
+  .arrow-btn:active, .arrow-btn.pressed{
+    transform:translateY(6px);
+    box-shadow:0 0 0 #B9C2CC, 0 2px 6px rgba(0,0,0,0.2);
+    background:linear-gradient(180deg,var(--sun) 0%, #FFE082 100%);
+  }
+
+  #honk-wrap{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+  #honk-btn{
+    width:78px; height:78px; border-radius:50%; border:none;
+    background:radial-gradient(circle at 35% 30%, #FFE0A3, var(--coral) 70%, var(--coral-dark) 100%);
+    box-shadow:0 7px 0 #B8420F, 0 10px 16px rgba(0,0,0,0.25);
+    font-size:28px; color:#fff; cursor:pointer;
+    transition:transform 0.06s ease, box-shadow 0.06s ease;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #honk-btn:active, #honk-btn.pressed{
+    transform:translateY(7px);
+    box-shadow:0 0 0 #B8420F, 0 3px 8px rgba(0,0,0,0.25);
+  }
+  #honk-label{
+    font-size:12px; font-weight:700; color:var(--ink);
+    background:rgba(255,255,255,0.75); padding:2px 9px; border-radius:10px;
+  }
+
+  .honk-ring{
+    position:absolute; border-radius:50%; border:4px solid var(--coral);
+    pointer-events:none; animation:ringPulse 0.6s ease-out forwards;
+  }
+  @keyframes ringPulse{
+    0%{ width:20px; height:20px; opacity:0.9; }
+    100%{ width:140px; height:140px; opacity:0; margin-left:-60px; margin-top:-60px; }
+  }
+
+  @media (max-width:480px){
+    .arrow-btn{ width:50px; height:50px; font-size:20px; }
+    .pad{ grid-template-columns:50px 50px 50px; grid-template-rows:50px 50px 50px; }
+    #honk-btn{ width:64px; height:64px; font-size:22px; }
+    #title-bar h1{ font-size:14px; }
+    #view-toggle button{ font-size:10px; padding:5px 7px; }
+  }
+  @media (max-height:560px){
+    #title-bar{ padding:2px 12px 0; }
+    .arrow-btn{ width:44px; height:44px; }
+    .pad{ grid-template-columns:44px 44px 44px; grid-template-rows:44px 44px 44px; gap:3px;}
+    #honk-btn{ width:54px; height:54px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+
+  <div id="title-bar">
+    <div id="view-toggle">
+      <button id="btn-chase" class="active" aria-label="Behind car view">🚙 Chase</button>
+      <button id="btn-cockpit" aria-label="Inside car view">🧑 Cockpit</button>
+    </div>
+    <span class="emoji">🚗</span>
+    <h1>Beep Beep City</h1>
+    <button id="mute-btn" aria-label="Toggle sound">🔊</button>
+  </div>
+
+  <div id="canvas-area">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <div id="controls">
+    <div class="pad">
+      <button class="arrow-btn up" data-dir="up" aria-label="Gas">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 10h-5v6H9v-6H4z"/></svg>
+      </button>
+      <button class="arrow-btn left" data-dir="left" aria-label="Steer left">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 12l10-8v5h6v6h-6v5z"/></svg>
+      </button>
+      <button class="arrow-btn right" data-dir="right" aria-label="Steer right">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 12L10 4v5H4v6h6v5z"/></svg>
+      </button>
+      <button class="arrow-btn down" data-dir="down" aria-label="Brake / Reverse">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-10h5V4h6v6h5z"/></svg>
+      </button>
+    </div>
+
+    <div id="honk-wrap">
+      <button id="honk-btn" aria-label="Honk horn">📯</button>
+      <span id="honk-label">HONK!</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     CANVAS SETUP
+  ========================================================= */
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const canvasArea = document.getElementById('canvas-area');
+  let viewW = 0, viewH = 0, dpr = 1;
+
+  function resizeCanvas(){
+    const rect = canvasArea.getBoundingClientRect();
+    const w = Math.max(280, rect.width - 16);
+    const h = Math.max(220, rect.height - 16);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    viewW = w; viewH = h;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', ()=>setTimeout(resizeCanvas,150));
+
+  /* =========================================================
+     ROAD DEFINITION (pseudo-3D segment based, classic
+     "synthetic highway" technique — segments along Z, each
+     with a curve value; curve is integrated into world X as
+     we walk down the track so the road visually bends).
+  ========================================================= */
+
+  const SEG_LEN = 200;          // length of one road segment (world units)
+  const ROAD_WIDTH = 1600;      // half-width of the paved road in world units
+  const RUMBLE_LEN = 3;         // segments per rumble-strip color band
+  const N = [];                 // segments array
+
+  function addSegment(curve){
+    const n = N.length;
+    N.push({
+      index:n,
+      curve:curve,
+      color: Math.floor(n/RUMBLE_LEN)%2 ? 'dark' : 'light',
+      sceneryLeft: null,
+      sceneryRight: null,
+    });
+  }
+
+  function addRoad(enterLen, holdLen, leaveLen, curve){
+    for(let i=0;i<enterLen;i++) addSegment(easeInVal(0,curve,i/enterLen));
+    for(let i=0;i<holdLen;i++) addSegment(curve);
+    for(let i=0;i<leaveLen;i++) addSegment(easeOutVal(curve,0,i/leaveLen));
+  }
+  function easeInVal(a,b,t){ return a+(b-a)*t*t; }
+  function easeOutVal(a,b,t){ const u=1-t; return b+(a-b)*(1-u*u); }
+
+  const CURVE_NONE=0, CURVE_EASY=0.9, CURVE_MED=1.6, CURVE_HARD=2.4;
+
+  function buildCityRoute(){
+    // A loop through "town": straight -> gentle right -> straight ->
+    // left turn -> straight -> sharper right -> suburb straight ->
+    // gentle left -> straight back to start. Forms a closed loop.
+    addRoad(60,60,60, CURVE_NONE);
+    addRoad(50,80,50, CURVE_EASY);
+    addRoad(80,100,80, CURVE_NONE);
+    addRoad(60,90,60, -CURVE_MED);
+    addRoad(60,60,60, CURVE_NONE);
+    addRoad(50,70,50, CURVE_HARD);
+    addRoad(70,100,70, CURVE_NONE);
+    addRoad(50,80,50, -CURVE_EASY);
+    addRoad(60,60,60, CURVE_NONE);
+  }
+  buildCityRoute();
+  const TRACK_LEN = N.length * SEG_LEN;
+
+  function findSegmentIndex(z){
+    return Math.floor(z / SEG_LEN) % N.length;
+  }
+
+  /* ---------- Scenery placement (buildings, trees) along roadside ---------- */
+  const buildingPalettes = [
+    ['#FFCA28','#FFB300'],['#EF5350','#D32F2F'],['#42A5F5','#1E88E5'],
+    ['#AB47BC','#8E24AA'],['#26C6DA','#00ACC1'],['#FF7043','#F4511E'],
+    ['#8D6E63','#6D4C41'],['#66BB6A','#43A047'],
+  ];
+  function hashRand(x,seed){
+    let h = x*374761393 + seed*982451653;
+    h = (h ^ (h >> 13)) * 1274126177;
+    h = h ^ (h >> 16);
+    return ((h % 1000) + 1000) % 1000 / 1000;
+  }
+
+  for(let i=0;i<N.length;i++){
+    const seg = N[i];
+    // place scenery roughly every segment, alternating sides, skipping some for plazas/gaps
+    const rL = hashRand(i,3);
+    const rR = hashRand(i,17);
+    if(rL < 0.55){
+      if(rL < 0.35){
+        seg.sceneryLeft = { type:'building', colors:buildingPalettes[Math.floor(hashRand(i,5)*buildingPalettes.length)], tall: hashRand(i,9)<0.4 };
+      } else {
+        seg.sceneryLeft = { type:'tree', wobble:hashRand(i,11) };
+      }
+    }
+    if(rR < 0.55){
+      if(rR < 0.35){
+        seg.sceneryRight = { type:'building', colors:buildingPalettes[Math.floor(hashRand(i,23)*buildingPalettes.length)], tall: hashRand(i,29)<0.4 };
+      } else {
+        seg.sceneryRight = { type:'tree', wobble:hashRand(i,31) };
+      }
+    }
+  }
+
+  /* =========================================================
+     PLAYER CAR STATE (position along road: z = distance, x = lane offset -1..1)
+  ========================================================= */
+  const player = {
+    z: 0,
+    x: 0,           // -1 (left edge) .. 1 (right edge) of the road
+    speed: 0,
+    maxSpeed: 9000,       // world units / sec
+    accel: 6000,
+    brakeDecel: 9000,
+    coastDecel: 3500,
+    offRoadDecel: 8000,
+    steerRate: 1.9,       // how fast x moves per sec at speed
+    bob: 0,
+  };
+
+  const keys = {up:false, down:false, left:false, right:false};
+
+  /* =========================================================
+     AI TRAFFIC — other cars that drive along the same road
+  ========================================================= */
+  const trafficColors = [
+    ['#42A5F5','#1E88E5'], // blue
+    ['#FFEE58','#FBC02D'], // yellow
+    ['#66BB6A','#43A047'], // green
+    ['#AB47BC','#8E24AA'], // purple
+    ['#26C6DA','#00838F'], // teal
+    ['#FFA726','#EF6C00'], // orange
+  ];
+
+  const traffic = [];
+  function spawnTraffic(){
+    const count = 10;
+    for(let i=0;i<count;i++){
+      const z = (i / count) * TRACK_LEN + 800 + Math.random()*400;
+      traffic.push({
+        z: z % TRACK_LEN,
+        x: (Math.random() < 0.5 ? -0.5 : 0.5) + (Math.random()*0.3-0.15), // roughly right or left lane
+        speed: 2200 + Math.random()*1400,
+        colors: trafficColors[i % trafficColors.length],
+        wobblePhase: Math.random()*Math.PI*2,
+      });
+    }
+  }
+  spawnTraffic();
+
+  /* =========================================================
+     VIEW MODE — chase (behind car) vs cockpit (inside car)
+  ========================================================= */
+  let viewMode = 'chase'; // 'chase' | 'cockpit'
+  const btnChase = document.getElementById('btn-chase');
+  const btnCockpit = document.getElementById('btn-cockpit');
+  btnChase.addEventListener('click', ()=>{ viewMode='chase'; btnChase.classList.add('active'); btnCockpit.classList.remove('active'); });
+  btnCockpit.addEventListener('click', ()=>{ viewMode='cockpit'; btnCockpit.classList.add('active'); btnChase.classList.remove('active'); });
+
+  /* =========================================================
+     INPUT
+  ========================================================= */
+  const keyMap = {
+    ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
+    w:'up', s:'down', a:'left', d:'right', W:'up', S:'down', A:'left', D:'right'
+  };
+  window.addEventListener('keydown', (e)=>{
+    const dir = keyMap[e.key];
+    if(dir){ keys[dir]=true; setBtnPressed(dir,true); e.preventDefault(); }
+    if(e.key===' '){ honk(); e.preventDefault(); }
+  });
+  window.addEventListener('keyup', (e)=>{
+    const dir = keyMap[e.key];
+    if(dir){ keys[dir]=false; setBtnPressed(dir,false); e.preventDefault(); }
+  });
+  function setBtnPressed(dir,val){
+    const btn = document.querySelector(`.arrow-btn[data-dir="${dir}"]`);
+    if(btn) btn.classList.toggle('pressed', val);
+  }
+
+  document.querySelectorAll('.arrow-btn').forEach(btn=>{
+    const dir = btn.dataset.dir;
+    const press=(e)=>{ keys[dir]=true; btn.classList.add('pressed'); if(e)e.preventDefault(); ensureAudio(); };
+    const release=(e)=>{ keys[dir]=false; btn.classList.remove('pressed'); if(e)e.preventDefault(); };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('contextmenu', e=>e.preventDefault());
+  });
+
+  /* =========================================================
+     AUDIO
+  ========================================================= */
+  let audioCtx=null, audioEnabled=true;
+  const muteBtn = document.getElementById('mute-btn');
+  function ensureAudio(){
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audioEnabled=false; }
+    } else if(audioCtx.state==='suspended'){ audioCtx.resume(); }
+  }
+  muteBtn.addEventListener('click', ()=>{
+    audioEnabled = !audioEnabled;
+    muteBtn.textContent = audioEnabled ? '🔊' : '🔇';
+    if(audioEnabled) ensureAudio();
+  });
+  function honk(){
+    ensureAudio(); spawnHonkRing();
+    if(!audioEnabled||!audioCtx) return;
+    const now = audioCtx.currentTime;
+    [440,349.23].forEach((freq,i)=>{
+      const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+      osc.type='sawtooth'; osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.18, now+0.02+i*0.05);
+      gain.gain.linearRampToValueAtTime(0.15, now+0.18+i*0.05);
+      gain.gain.linearRampToValueAtTime(0, now+0.32+i*0.05);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now+i*0.05); osc.stop(now+0.35+i*0.05);
+    });
+  }
+  const honkBtn = document.getElementById('honk-btn');
+  honkBtn.addEventListener('pointerdown', (e)=>{ honk(); honkBtn.classList.add('pressed'); e.preventDefault(); });
+  honkBtn.addEventListener('pointerup', ()=>honkBtn.classList.remove('pressed'));
+  honkBtn.addEventListener('pointerleave', ()=>honkBtn.classList.remove('pressed'));
+  function spawnHonkRing(){
+    const ring=document.createElement('div');
+    ring.className='honk-ring';
+    const r=honkBtn.getBoundingClientRect();
+    ring.style.position='fixed';
+    ring.style.left=(r.left+r.width/2)+'px';
+    ring.style.top=(r.top+r.height/2)+'px';
+    document.body.appendChild(ring);
+    setTimeout(()=>ring.remove(),650);
+  }
+  document.body.addEventListener('pointerdown', ensureAudio, {once:true});
+
+  // simple continuous engine hum
+  let engineOsc=null, engineGain=null;
+  function startEngine(){
+    if(!audioCtx || engineOsc) return;
+    engineOsc = audioCtx.createOscillator();
+    engineGain = audioCtx.createGain();
+    engineOsc.type='triangle';
+    engineOsc.frequency.value=60;
+    engineGain.gain.value=0;
+    engineOsc.connect(engineGain);
+    engineGain.connect(audioCtx.destination);
+    engineOsc.start();
+  }
+  function updateEngineSound(){
+    if(!audioEnabled){ if(engineGain) engineGain.gain.value=0; return; }
+    if(!audioCtx) return;
+    if(!engineOsc) startEngine();
+    if(!engineOsc) return;
+    const speedRatio = Math.min(1, player.speed / player.maxSpeed);
+    engineOsc.frequency.value = 55 + speedRatio*90;
+    engineGain.gain.value = 0.015 + speedRatio*0.035;
+  }
+
+  /* =========================================================
+     UPDATE
+  ========================================================= */
+  let lastTime = performance.now();
+  let honkFlashTimer = 0;
+
+  function playerSegment(){ return N[findSegmentIndex(player.z)]; }
+
+  function update(dt){
+    // steering input -> x change (only effective while moving)
+    let steerDir = 0;
+    if(keys.left) steerDir -= 1;
+    if(keys.right) steerDir += 1;
+
+    // throttle / brake
+    if(keys.up){
+      player.speed += player.accel*dt;
+    } else if(keys.down){
+      player.speed -= player.brakeDecel*dt;
+    } else {
+      // coast friction
+      if(player.speed > 0) player.speed -= player.coastDecel*dt;
+      else if(player.speed < 0) player.speed += player.coastDecel*dt;
+    }
+
+    // off-road slowdown (if x outside +-1 i.e. off the paved road)
+    const offRoad = Math.abs(player.x) > 1.0;
+    if(offRoad && player.speed > player.maxSpeed*0.35){
+      player.speed -= player.offRoadDecel*dt;
+    }
+
+    player.speed = Math.max(-player.maxSpeed*0.4, Math.min(player.maxSpeed, player.speed));
+
+    // steering scales with speed (can't turn on a dead stop, feels realistic)
+    const speedRatio = player.speed / player.maxSpeed;
+    if(steerDir !== 0){
+      player.x += steerDir * player.steerRate * dt * (0.35 + Math.abs(speedRatio)*0.9);
+    }
+
+    // road curve pulls the car (centrifugal feel) — subtle, kid friendly
+    const seg = playerSegment();
+    player.x -= (seg.curve * 0.00007) * (player.speed*dt);
+
+    // hard boundary at the paved road's edge (through the rumble strip) so the
+    // car can never cross onto the sidewalk or into the buildings/trees beyond it.
+    const HARD_LIMIT = 1.12; // road half-width (1.0) plus a sliver of rumble strip
+    if(player.x < -HARD_LIMIT) { player.x = -HARD_LIMIT; if(player.speed>0) player.speed *= 0.7; }
+    if(player.x >  HARD_LIMIT) { player.x =  HARD_LIMIT; if(player.speed>0) player.speed *= 0.7; }
+
+    // advance position
+    player.z += player.speed*dt;
+    while(player.z < 0) player.z += TRACK_LEN;
+    while(player.z >= TRACK_LEN) player.z -= TRACK_LEN;
+
+    player.bob = player.speed !== 0 ? Math.sin(performance.now()/70) * 0.4 : 0;
+
+    // --- AI traffic update ---
+    traffic.forEach(car=>{
+      car.z += car.speed*dt;
+      while(car.z < 0) car.z += TRACK_LEN;
+      while(car.z >= TRACK_LEN) car.z -= TRACK_LEN;
+      // gentle lane wobble so it doesn't look robotic
+      car.x += Math.sin(performance.now()/1500 + car.wobblePhase) * 0.0003;
+      car.x = Math.max(-0.85, Math.min(0.85, car.x));
+
+      // simple following behavior: slow down if a car ahead in same-ish lane is close
+    });
+    // basic traffic-to-traffic spacing (avoid overlap by nudging speed)
+    for(let i=0;i<traffic.length;i++){
+      for(let j=0;j<traffic.length;j++){
+        if(i===j) continue;
+        const a=traffic[i], b=traffic[j];
+        let dz = b.z - a.z;
+        if(dz < -TRACK_LEN/2) dz += TRACK_LEN;
+        if(dz > TRACK_LEN/2) dz -= TRACK_LEN;
+        if(dz > 0 && dz < 500 && Math.abs(a.x-b.x) < 0.5){
+          a.speed = Math.min(a.speed, b.speed*0.985);
+        }
+      }
+    }
+
+    updateEngineSound();
+  }
+
+  /* =========================================================
+     PSEUDO-3D PROJECTION & RENDER
+     Standard technique: each segment's near/far edge is
+     projected with scale = cameraDepth / z. World X for a
+     segment is the running integral of curve values (so bends
+     accumulate realistically), offset by the player/camera's
+     lateral position. Screen Y comes from projecting a flat
+     ground plane at camera height, which naturally converges
+     to the horizon — no ad-hoc formulas.
+  ========================================================= */
+  // All world units (ROAD_WIDTH, SEG_LEN, camera height) share one scale.
+  // Projection (the standard "synthetic highway" formula):
+  //   scale   = camDepth / z
+  //   screenX = halfW + scale * worldX * halfW
+  //   screenY = halfH - scale * (worldY - camHeight) * halfH
+  //   screenW = scale * roadHalfWidth * halfW
+  // With worldY=0 for the flat ground plane, screenY = halfH + scale*camHeight*halfH.
+  // camDepth is measured in "screen-widths" per world-unit-at-z=1, so we
+  // keep it small (a few hundred) relative to world units in the thousands —
+  // this is what makes far segments shrink smoothly to the horizon.
+  const CAMERA_DEPTH_CHASE = 0.42;
+  const CAMERA_HEIGHT_CHASE = 1000;
+  const CAMERA_DEPTH_COCKPIT = 0.55;
+  const CAMERA_HEIGHT_COCKPIT = 98;
+  const DRAW_DISTANCE = 110; // segments drawn ahead
+
+  function renderPolygon(x1,y1,x2,y2,x3,y3,x4,y4,color){
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(x3,y3); ctx.lineTo(x4,y4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function renderBackground(halfW, fullH, horizonY){
+    // sky
+    const skyGrad = ctx.createLinearGradient(0,0,0,horizonY);
+    skyGrad.addColorStop(0,'#5EC8F2');
+    skyGrad.addColorStop(1,'#CDEFFF');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0,0,viewW,horizonY);
+
+    // sun
+    ctx.fillStyle = '#FFD54F';
+    ctx.beginPath();
+    ctx.arc(viewW*0.78, horizonY*0.35, 34, 0, Math.PI*2);
+    ctx.fill();
+
+    // simple clouds
+    drawCloud(viewW*0.18, horizonY*0.28, 1);
+    drawCloud(viewW*0.45, horizonY*0.18, 0.7);
+  }
+  function drawCloud(x,y,s){
+    ctx.fillStyle='rgba(255,255,255,0.9)';
+    [[0,0,22],[18,-8,16],[-18,-6,15],[34,2,13],[-30,4,12]].forEach(c=>{
+      ctx.beginPath(); ctx.arc(x+c[0]*s, y+c[1]*s, c[2]*s, 0, Math.PI*2); ctx.fill();
+    });
+  }
+
+  function drawBuildingSprite(cx, groundY, scale, spec, side){
+    // building shading, optimized: ONE diagonal gradient fakes both the
+    // vertical light-catch (top brighter) and the horizontal corner-split
+    // (left face lit, right face in shadow) that used to take 2 separate
+    // gradient fills. Windows use flat alternating tones instead of a
+    // gradient each — with 20-40 buildings on screen this keeps the frame
+    // budget sane on lower-powered tablets while still reading as shaded.
+    const w = 260*scale, h = (spec.tall? 340:220)*scale;
+    if(w<1||h<1) return;
+    const x = cx - w/2;
+    const y = groundY - h;
+    ctx.fillStyle='rgba(0,0,0,0.14)';
+    ctx.fillRect(x+4*scale, groundY-6*scale, w, 6*scale);
+
+    // wall: single diagonal gradient (top-left lit -> bottom-right in shadow)
+    const wallGrad = ctx.createLinearGradient(x,y, x+w,y+h);
+    wallGrad.addColorStop(0, lighten(spec.colors[0], 0.22));
+    wallGrad.addColorStop(0.45, spec.colors[0]);
+    wallGrad.addColorStop(1, darken(spec.colors[0], 0.24));
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(x,y,w,h);
+
+    // roof — gradient instead of flat fill (roofs are small, cheap to keep)
+    const roofGrad = ctx.createLinearGradient(x,y-40*scale,x,y);
+    roofGrad.addColorStop(0, lighten(spec.colors[1],0.15));
+    roofGrad.addColorStop(1, spec.colors[1]);
+    ctx.fillStyle = roofGrad;
+    ctx.beginPath();
+    ctx.moveTo(x-8*scale,y);
+    ctx.lineTo(x+w/2,y-40*scale);
+    ctx.lineTo(x+w+8*scale,y);
+    ctx.closePath();
+    ctx.fill();
+
+    // windows — flat alternating warm tones (no per-window gradient) for a
+    // lit/unlit variation that still reads as detail without the cost
+    const cols = 2, rows = spec.tall? 4:3;
+    const padX = w*0.16, padY = h*0.12;
+    const cellW = (w-2*padX)/cols*0.55;
+    const cellH = (h-2*padY)/rows*0.45;
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const cellX = x+padX + c*((w-2*padX)/Math.max(1,cols-1)) - cellW/2;
+        const cellY = y+padY + r*((h-2*padY)/Math.max(1,rows-1)) - cellH/2;
+        ctx.fillStyle = (r+c)%2===0 ? 'rgba(255,247,214,0.95)' : 'rgba(255,229,153,0.78)';
+        ctx.fillRect(cellX, cellY, cellW, cellH);
+      }
+    }
+  }
+
+  // small helpers to lighten/darken a hex color for gradient stops
+  function lighten(hex, amt){ return shadeHex(hex, amt); }
+  function darken(hex, amt){ return shadeHex(hex, -amt); }
+  function shadeHex(hex, amt){
+    const c = hex.replace('#','');
+    const num = parseInt(c.length===3 ? c.split('').map(ch=>ch+ch).join('') : c, 16);
+    let r = (num>>16)&255, g=(num>>8)&255, b=num&255;
+    r = Math.max(0,Math.min(255, Math.round(r + (amt>0? (255-r)*amt : r*amt))));
+    g = Math.max(0,Math.min(255, Math.round(g + (amt>0? (255-g)*amt : g*amt))));
+    b = Math.max(0,Math.min(255, Math.round(b + (amt>0? (255-b)*amt : b*amt))));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function drawTreeSprite(cx, groundY, scale, spec){
+    const trunkH = 30*scale, trunkW=10*scale;
+    if(trunkH<1) return;
+    ctx.fillStyle='rgba(0,0,0,0.14)';
+    ctx.beginPath(); ctx.ellipse(cx, groundY-2*scale, 40*scale, 8*scale, 0,0,Math.PI*2); ctx.fill();
+
+    // trunk with a little cylindrical shading
+    const trunkGrad = ctx.createLinearGradient(cx-trunkW/2,0,cx+trunkW/2,0);
+    trunkGrad.addColorStop(0,'#6D5349');
+    trunkGrad.addColorStop(0.5,'#8D6E63');
+    trunkGrad.addColorStop(1,'#5A4038');
+    ctx.fillStyle = trunkGrad;
+    ctx.fillRect(cx-trunkW/2, groundY-trunkH, trunkW, trunkH);
+
+    // foliage — radial gradient (lit top-left, darker toward the rim) instead
+    // of a flat-filled circle, so it reads as a rounded canopy
+    const foliageR = 46*scale;
+    const foliageCX = cx, foliageCY = groundY-trunkH-foliageR*0.55;
+    const baseColor = spec.wobble>0.5 ? '#66BB6A':'#4CAF50';
+    const darkColor = spec.wobble>0.5 ? '#3D8B43':'#2E7D32';
+    const foliageGrad = ctx.createRadialGradient(
+      foliageCX-foliageR*0.32, foliageCY-foliageR*0.35, foliageR*0.1,
+      foliageCX, foliageCY, foliageR
+    );
+    foliageGrad.addColorStop(0, lighten(baseColor,0.35));
+    foliageGrad.addColorStop(0.5, baseColor);
+    foliageGrad.addColorStop(1, darkColor);
+    ctx.fillStyle = foliageGrad;
+    ctx.beginPath();
+    ctx.arc(foliageCX, foliageCY, foliageR, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // draw a car sprite (used both for traffic and could be reused) facing the viewer, top-ish 3/4 view
+  // Traffic car sprite (seen mostly from behind/front at a distance) —
+  // a simplified generic F1-style silhouette: narrow tub, exposed wheels,
+  // rear wing. Kept simple since it's drawn small and often far away.
+  function drawCarSprite(cx, groundY, scale, colors, honking){
+    const w = 168*scale, h = 118*scale;
+    if(w<1) return;
+    const x = cx - w/2;
+    const y = groundY - h;
+
+    // layered soft shadow
+    const shGrad = ctx.createRadialGradient(cx,groundY-3*scale,1, cx,groundY-3*scale,w*0.5);
+    shGrad.addColorStop(0,'rgba(0,0,0,0.38)');
+    shGrad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = shGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, groundY-3*scale, w*0.48, h*0.14, 0,0,Math.PI*2);
+    ctx.fill();
+
+    // exposed wheels — cylindrical shading via horizontal gradient per wheel
+    [0, w*0.84].forEach((wx,i)=>{
+      const tGrad = ctx.createLinearGradient(x+wx,0,x+wx+w*0.16,0);
+      if(i===0){
+        tGrad.addColorStop(0,'#050506'); tGrad.addColorStop(0.55,'#2E3238'); tGrad.addColorStop(1,'#0A0B0D');
+      } else {
+        tGrad.addColorStop(0,'#0A0B0D'); tGrad.addColorStop(0.45,'#2E3238'); tGrad.addColorStop(1,'#050506');
+      }
+      ctx.fillStyle = tGrad;
+      ctx.fillRect(x+wx, y+h*0.42, w*0.16, h*0.5);
+      // hub highlight dot
+      ctx.fillStyle='rgba(150,155,162,0.7)';
+      ctx.beginPath();
+      ctx.arc(x+wx+w*0.08, y+h*0.60, w*0.035, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    // narrow tub / body tapering to nose — vertical base gradient
+    const bodyPath = ()=>{
+      ctx.beginPath();
+      ctx.moveTo(x+w*0.30, y+h*0.62);
+      ctx.lineTo(x+w*0.24, y+h*0.10);
+      ctx.quadraticCurveTo(x+w*0.5, y, x+w*0.76, y+h*0.10);
+      ctx.lineTo(x+w*0.70, y+h*0.62);
+      ctx.closePath();
+    };
+    const grad = ctx.createLinearGradient(x,y,x,y+h);
+    grad.addColorStop(0, colors[0]);
+    grad.addColorStop(1, colors[1]);
+    ctx.fillStyle = grad;
+    bodyPath();
+    ctx.fill();
+
+    // horizontal wrap-shading to fake a rounded cross-section
+    ctx.save();
+    bodyPath();
+    ctx.clip();
+    const wrapGrad = ctx.createLinearGradient(x+w*0.22,0,x+w*0.78,0);
+    wrapGrad.addColorStop(0,'rgba(0,0,0,0.32)');
+    wrapGrad.addColorStop(0.35,'rgba(255,255,255,0.18)');
+    wrapGrad.addColorStop(0.55,'rgba(255,255,255,0.03)');
+    wrapGrad.addColorStop(1,'rgba(0,0,0,0.30)');
+    ctx.fillStyle = wrapGrad;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+
+    // halo hint (small dark loop over cockpit)
+    ctx.strokeStyle='#15171A';
+    ctx.lineWidth = Math.max(1, w*0.03);
+    ctx.beginPath();
+    ctx.moveTo(x+w*0.40, y+h*0.30);
+    ctx.quadraticCurveTo(x+w*0.5, y+h*0.14, x+w*0.60, y+h*0.30);
+    ctx.stroke();
+
+    // rear wing with a slight gradient instead of flat black
+    const wGrad = ctx.createLinearGradient(x+w*0.20,0,x+w*0.80,0);
+    wGrad.addColorStop(0,'#0A0B0D'); wGrad.addColorStop(0.5,'#33373D'); wGrad.addColorStop(1,'#0A0B0D');
+    ctx.fillStyle = wGrad;
+    roundRectPath(x+w*0.20, y+h*0.02, w*0.60, h*0.10, 2);
+    ctx.fill();
+    ctx.fillStyle = '#0A0B0D';
+    ctx.fillRect(x+w*0.20, y+h*0.02, w*0.045, h*0.22);
+    ctx.fillRect(x+w*0.755, y+h*0.02, w*0.045, h*0.22);
+
+    // rear light
+    ctx.fillStyle = honking ? '#FF5252' : '#8E1515';
+    roundRectPath(x+w*0.44, y+h*0.66, w*0.12, h*0.05, 1.5);
+    ctx.fill();
+  }
+
+  function roundRectPath(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  // player car sprite drawn in screen space (chase view) — bigger, front/rear 3/4 with our cute face
+  // Player's own car, drawn in screen space (chase view): rear 3/4 of a
+  // generic modern F1-style single-seater — narrow tub, big rear wing on
+  // end plates, exposed fat rear tires, halo, low diffuser.
+  function drawPlayerChaseSprite(){
+    const cx = viewW/2;
+    const groundY = viewH*0.92 + player.bob;
+    const w = viewW*0.34, h = w*0.62;
+    ctx.save();
+    ctx.translate(cx, groundY - h*0.36);
+
+    const braking = keys.down;
+    const LIVERY = '#2B57D6';       // base blue
+    const LIVERY_DARK = '#0F2A80';
+    const LIVERY_LIGHT = '#6E93F2';
+
+    // --- soft layered contact shadow (multi-stop for a falloff, not a flat blob) ---
+    const shadowGrad = ctx.createRadialGradient(0,h*0.40,2, 0,h*0.40, w*0.52);
+    shadowGrad.addColorStop(0,'rgba(0,0,0,0.42)');
+    shadowGrad.addColorStop(0.6,'rgba(0,0,0,0.22)');
+    shadowGrad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = shadowGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, h*0.40, w*0.52, h*0.12, 0,0,Math.PI*2);
+    ctx.fill();
+
+    // --- exposed rear tires rendered as shaded cylinders ---
+    const tireW = w*0.175, tireH = h*0.47;
+    [-1,1].forEach(side=>{
+      const tx = side*w*0.365;
+      const top = h*0.02, bottom = top+tireH;
+
+      // tire body: horizontal gradient across the cylinder for roundness,
+      // darkest at the outer edge (away from car, in shadow), lit toward center
+      const tireGrad = ctx.createLinearGradient(tx-tireW/2,0,tx+tireW/2,0);
+      if(side<0){
+        tireGrad.addColorStop(0,'#0A0B0D');
+        tireGrad.addColorStop(0.45,'#2B2F35');
+        tireGrad.addColorStop(0.7,'#1B1E23');
+        tireGrad.addColorStop(1,'#050506');
+      } else {
+        tireGrad.addColorStop(0,'#050506');
+        tireGrad.addColorStop(0.3,'#1B1E23');
+        tireGrad.addColorStop(0.55,'#2B2F35');
+        tireGrad.addColorStop(1,'#0A0B0D');
+      }
+      ctx.fillStyle = tireGrad;
+      roundRectPath(tx-tireW/2, top, tireW, tireH, tireW*0.30);
+      ctx.fill();
+
+      // tread grooves (subtle vertical lines to sell tire texture)
+      ctx.strokeStyle='rgba(0,0,0,0.35)';
+      ctx.lineWidth=Math.max(0.6, tireW*0.05);
+      for(let i=-1;i<=1;i++){
+        ctx.beginPath();
+        ctx.moveTo(tx+i*tireW*0.24, top+tireH*0.08);
+        ctx.lineTo(tx+i*tireW*0.24, bottom-tireH*0.08);
+        ctx.stroke();
+      }
+
+      // rim: radial gradient for a metallic hubcap look
+      const hubY = top+tireH*0.30;
+      const rimGrad = ctx.createRadialGradient(tx-tireW*0.08,hubY-tireW*0.08,tireW*0.02, tx,hubY,tireW*0.30);
+      rimGrad.addColorStop(0,'#E8EAED');
+      rimGrad.addColorStop(0.4,'#9BA1A8');
+      rimGrad.addColorStop(0.75,'#4A4F56');
+      rimGrad.addColorStop(1,'#24272B');
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.arc(tx, hubY, tireW*0.30, 0, Math.PI*2);
+      ctx.fill();
+      // hub bolts
+      ctx.fillStyle='#15171A';
+      for(let i=0;i<5;i++){
+        const ang = (i/5)*Math.PI*2;
+        ctx.beginPath();
+        ctx.arc(tx+Math.cos(ang)*tireW*0.16, hubY+Math.sin(ang)*tireW*0.16, tireW*0.035, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.fillStyle='#0D0E10';
+      ctx.beginPath(); ctx.arc(tx, hubY, tireW*0.08, 0, Math.PI*2); ctx.fill();
+
+      // contact-patch AO where tire meets ground
+      const aoGrad = ctx.createRadialGradient(tx,bottom-2,1, tx,bottom-2,tireW*0.6);
+      aoGrad.addColorStop(0,'rgba(0,0,0,0.5)');
+      aoGrad.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle = aoGrad;
+      ctx.beginPath();
+      ctx.ellipse(tx, bottom-1, tireW*0.55, tireH*0.08, 0, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    // --- low rear diffuser / floor (dark, between the tires) with subtle sheen ---
+    const diffGrad = ctx.createLinearGradient(0,h*0.10,0,h*0.30);
+    diffGrad.addColorStop(0,'#3A3F47');
+    diffGrad.addColorStop(0.5,'#1A1D21');
+    diffGrad.addColorStop(1,'#0C0D0F');
+    ctx.fillStyle = diffGrad;
+    ctx.beginPath();
+    ctx.moveTo(-w*0.26, h*0.30);
+    ctx.lineTo(w*0.26, h*0.30);
+    ctx.lineTo(w*0.20, h*0.10);
+    ctx.lineTo(-w*0.20, h*0.10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=1.3;
+    for(let i=-2;i<=2;i++){
+      ctx.beginPath();
+      ctx.moveTo(i*w*0.07, h*0.115);
+      ctx.lineTo(i*w*0.09, h*0.285);
+      ctx.stroke();
+    }
+
+    // --- narrow rear bodywork: multi-stop gradient wrapping a rounded
+    // cross-section (dark-light-dark left to right = cylindrical form),
+    // combined with a vertical gradient for top-lit shading ---
+    const bodyPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(-w*0.20, h*0.14);
+      ctx.lineTo(-w*0.145, -h*0.28);
+      ctx.quadraticCurveTo(0, -h*0.40, w*0.145, -h*0.28);
+      ctx.lineTo(w*0.20, h*0.14);
+      ctx.closePath();
+    };
+    // base vertical (top brighter, catching sky light; bottom darker toward diffuser)
+    const bodyV = ctx.createLinearGradient(0,-h*0.40,0,h*0.14);
+    bodyV.addColorStop(0, LIVERY_LIGHT);
+    bodyV.addColorStop(0.35, LIVERY);
+    bodyV.addColorStop(1, LIVERY_DARK);
+    ctx.fillStyle = bodyV;
+    bodyPath();
+    ctx.fill();
+    // horizontal wrap-shading on top, using 'multiply'-ish overlay via
+    // a second semi-transparent gradient to fake the rounded cross-section
+    const bodyH = ctx.createLinearGradient(-w*0.20,0,w*0.20,0);
+    bodyH.addColorStop(0,'rgba(0,0,0,0.38)');
+    bodyH.addColorStop(0.22,'rgba(0,0,0,0.05)');
+    bodyH.addColorStop(0.42,'rgba(255,255,255,0.22)');
+    bodyH.addColorStop(0.58,'rgba(255,255,255,0.05)');
+    bodyH.addColorStop(0.80,'rgba(0,0,0,0.10)');
+    bodyH.addColorStop(1,'rgba(0,0,0,0.40)');
+    ctx.save();
+    bodyPath();
+    ctx.clip();
+    ctx.fillStyle = bodyH;
+    ctx.fillRect(-w*0.22,-h*0.42,w*0.44,h*0.60);
+    ctx.restore();
+
+    // livery stripe (also lightly shaded to follow the same curvature)
+    const stripeGrad = ctx.createLinearGradient(-w*0.10,0,w*0.10,0);
+    stripeGrad.addColorStop(0,'#E0AA00');
+    stripeGrad.addColorStop(0.5,'#FFD400');
+    stripeGrad.addColorStop(1,'#C99400');
+    ctx.fillStyle = stripeGrad;
+    ctx.beginPath();
+    ctx.moveTo(-w*0.10, h*0.14);
+    ctx.lineTo(-w*0.07, -h*0.18);
+    ctx.lineTo(w*0.07, -h*0.18);
+    ctx.lineTo(w*0.10, h*0.14);
+    ctx.closePath();
+    ctx.fill();
+
+    // thin specular highlight streak along the body's top ridge (sells "glossy paint")
+    ctx.strokeStyle='rgba(255,255,255,0.55)';
+    ctx.lineWidth=Math.max(1, w*0.012);
+    ctx.beginPath();
+    ctx.moveTo(-w*0.11,-h*0.02);
+    ctx.quadraticCurveTo(0,-h*0.34, w*0.02,-h*0.28);
+    ctx.stroke();
+
+    // airbox intake (behind driver's head) — recessed, so darker with an inner AO ring
+    const airboxGrad = ctx.createLinearGradient(0,-h*0.50,0,-h*0.36);
+    airboxGrad.addColorStop(0,'#0A0F3D');
+    airboxGrad.addColorStop(1,'#1C2870');
+    ctx.fillStyle = airboxGrad;
+    roundRectPath(-w*0.075, -h*0.50, w*0.15, h*0.14, 4);
+    ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.lineWidth=1.5;
+    roundRectPath(-w*0.075, -h*0.50, w*0.15, h*0.14, 4);
+    ctx.stroke();
+
+    // halo (titanium loop around cockpit opening) — metallic gradient stroke, not flat black
+    const haloGrad = ctx.createLinearGradient(-w*0.10,0,w*0.10,0);
+    haloGrad.addColorStop(0,'#3A3E45');
+    haloGrad.addColorStop(0.5,'#0D0E10');
+    haloGrad.addColorStop(1,'#3A3E45');
+    ctx.strokeStyle = haloGrad;
+    ctx.lineWidth = Math.max(2, w*0.030);
+    ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(-w*0.10, -h*0.16);
+    ctx.quadraticCurveTo(-w*0.09, -h*0.42, 0, -h*0.46);
+    ctx.quadraticCurveTo(w*0.09, -h*0.42, w*0.10, -h*0.16);
+    ctx.stroke();
+    // halo highlight (thin light catch along the top of the loop)
+    ctx.strokeStyle='rgba(255,255,255,0.35)';
+    ctx.lineWidth=Math.max(1, w*0.008);
+    ctx.beginPath();
+    ctx.moveTo(-w*0.08, -h*0.22);
+    ctx.quadraticCurveTo(-w*0.07, -h*0.40, 0, -h*0.44);
+    ctx.stroke();
+    // halo center pillar
+    ctx.strokeStyle = haloGrad;
+    ctx.lineWidth = Math.max(2, w*0.026);
+    ctx.beginPath();
+    ctx.moveTo(0, -h*0.46); ctx.lineTo(0, -h*0.30);
+    ctx.stroke();
+
+    // rear wing end plates — small vertical gradient so they don't read as flat black rectangles
+    [-1,1].forEach(side=>{
+      ctx.save();
+      ctx.translate(side*w*0.30, -h*0.62);
+      const epGrad = ctx.createLinearGradient(0,0,w*0.056,0);
+      epGrad.addColorStop(0, side<0? '#3A3E45':'#0A0B0D');
+      epGrad.addColorStop(1, side<0? '#0A0B0D':'#3A3E45');
+      ctx.fillStyle = epGrad;
+      roundRectPath(-w*0.028, 0, w*0.056, h*0.20, 3);
+      ctx.fill();
+      ctx.restore();
+    });
+    // rear wing main plane — gradient plus a highlight along the top edge
+    const wingGrad = ctx.createLinearGradient(-w*0.30,0,w*0.30,0);
+    wingGrad.addColorStop(0,'#0A0B0D');
+    wingGrad.addColorStop(0.5,'#3A3E45');
+    wingGrad.addColorStop(1,'#0A0B0D');
+    ctx.fillStyle = wingGrad;
+    roundRectPath(-w*0.31, -h*0.66, w*0.62, h*0.09, 3);
+    ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.30)'; ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(-w*0.29,-h*0.655); ctx.lineTo(w*0.29,-h*0.655);
+    ctx.stroke();
+    // wing support pylon
+    const pylonGrad = ctx.createLinearGradient(-w*0.025,0,w*0.025,0);
+    pylonGrad.addColorStop(0,'#2B2F35'); pylonGrad.addColorStop(1,'#0A0B0D');
+    ctx.fillStyle = pylonGrad;
+    ctx.fillRect(-w*0.025, -h*0.57, w*0.05, h*0.14);
+
+    // rear light strip (FIA-style single LED bar, glows red under braking)
+    ctx.fillStyle = braking ? '#FF1744' : '#8E1515';
+    roundRectPath(-w*0.05, -h*0.02, w*0.10, h*0.045, 2);
+    ctx.fill();
+    if(braking){
+      ctx.shadowColor='#FF1744'; ctx.shadowBlur=18;
+      roundRectPath(-w*0.05, -h*0.02, w*0.10, h*0.045, 2);
+      ctx.fill();
+      ctx.shadowBlur=0;
+    }
+
+    ctx.restore();
+  }
+
+  function drawCockpit(){
+    // F1-style cockpit: open cockpit rim, narrow nose cone tapering away
+    // from the driver, exposed front tire tops peeking in at the far
+    // edges, and a small squared-off racing wheel with buttons/display.
+    const w = viewW, h = viewH;
+
+    // front tire tops — radial gradient so they read as rounded rubber,
+    // not flat dark ellipses
+    [w*0.045, w*0.955].forEach(tx=>{
+      const tGrad = ctx.createRadialGradient(tx-w*0.02,h*0.82,2, tx,h*0.86,w*0.09);
+      tGrad.addColorStop(0,'#3A3F47');
+      tGrad.addColorStop(0.35,'#1E2126');
+      tGrad.addColorStop(1,'#050506');
+      ctx.fillStyle = tGrad;
+      ctx.beginPath();
+      ctx.ellipse(tx, h*0.86, w*0.075, h*0.10, 0, 0, Math.PI*2);
+      ctx.fill();
+      // rim hub with metallic gradient
+      const hubGrad = ctx.createRadialGradient(tx-w*0.01,h*0.855,1, tx,h*0.86,w*0.03);
+      hubGrad.addColorStop(0,'#D8DBDF');
+      hubGrad.addColorStop(0.5,'#8A8F96');
+      hubGrad.addColorStop(1,'#3A3F47');
+      ctx.fillStyle = hubGrad;
+      ctx.beginPath(); ctx.ellipse(tx, h*0.86, w*0.03, h*0.045, 0,0,Math.PI*2); ctx.fill();
+    });
+
+    // narrow nose cone — vertical gradient (top brighter) plus a horizontal
+    // wrap tint so it reads as a rounded cone rather than a flat triangle
+    const nosePath = ()=>{
+      ctx.beginPath();
+      ctx.moveTo(w*0.5, h*0.74);
+      ctx.lineTo(w*0.30, h);
+      ctx.lineTo(w*0.70, h);
+      ctx.closePath();
+    };
+    const noseGrad = ctx.createLinearGradient(0,h*0.74,0,h);
+    noseGrad.addColorStop(0,'#6E93F2');
+    noseGrad.addColorStop(0.4,'#2B57D6');
+    noseGrad.addColorStop(1,'#0F2A80');
+    ctx.fillStyle = noseGrad;
+    nosePath();
+    ctx.fill();
+    ctx.save();
+    nosePath();
+    ctx.clip();
+    const noseWrap = ctx.createLinearGradient(w*0.30,0,w*0.70,0);
+    noseWrap.addColorStop(0,'rgba(0,0,0,0.35)');
+    noseWrap.addColorStop(0.45,'rgba(255,255,255,0.20)');
+    noseWrap.addColorStop(0.6,'rgba(255,255,255,0.02)');
+    noseWrap.addColorStop(1,'rgba(0,0,0,0.30)');
+    ctx.fillStyle = noseWrap;
+    ctx.fillRect(w*0.25, h*0.70, w*0.5, h*0.30);
+    ctx.restore();
+
+    // livery stripe down the nose
+    ctx.fillStyle='#FFD400';
+    ctx.beginPath();
+    ctx.moveTo(w*0.5, h*0.76);
+    ctx.lineTo(w*0.435, h);
+    ctx.lineTo(w*0.565, h);
+    ctx.closePath();
+    ctx.fill();
+    // specular streak along the nose ridge
+    ctx.strokeStyle='rgba(255,255,255,0.5)';
+    ctx.lineWidth=Math.max(1,w*0.004);
+    ctx.beginPath();
+    ctx.moveTo(w*0.5,h*0.75); ctx.lineTo(w*0.5,h*0.99);
+    ctx.stroke();
+
+    // cockpit rim / halo base — subtle gradient instead of flat black bar
+    const rimGrad = ctx.createLinearGradient(0,h*0.955,0,h);
+    rimGrad.addColorStop(0,'#2A2E35');
+    rimGrad.addColorStop(1,'#0A0B0D');
+    ctx.fillStyle = rimGrad;
+    ctx.fillRect(0, h*0.955, w, h*0.045);
+
+    // squared-off F1 steering wheel with buttons + small display
+    ctx.save();
+    const swX = w*0.5, swY = h*1.00, swR = w*0.13;
+    ctx.translate(swX, swY);
+    const tilt = Math.max(-0.5, Math.min(0.5, player.x*0.35));
+    ctx.rotate(tilt);
+
+    // grip: gradient stroke for a rounded, glossy carbon-fiber feel
+    const gripGrad = ctx.createLinearGradient(-swR,0,swR,0);
+    gripGrad.addColorStop(0,'#3A3F47');
+    gripGrad.addColorStop(0.5,'#111318');
+    gripGrad.addColorStop(1,'#3A3F47');
+    ctx.strokeStyle = gripGrad;
+    ctx.lineWidth = Math.max(7, w*0.016);
+    ctx.lineJoin='round';
+    ctx.beginPath();
+    ctx.moveTo(-swR*0.95, -swR*0.05);
+    ctx.lineTo(-swR*0.80, -swR*0.62);
+    ctx.quadraticCurveTo(0, -swR*0.92, swR*0.80, -swR*0.62);
+    ctx.lineTo(swR*0.95, -swR*0.05);
+    ctx.stroke();
+    // thin highlight along the grip's top edge
+    ctx.strokeStyle='rgba(255,255,255,0.30)';
+    ctx.lineWidth=Math.max(2,w*0.005);
+    ctx.beginPath();
+    ctx.moveTo(-swR*0.78, -swR*0.58);
+    ctx.quadraticCurveTo(0, -swR*0.86, swR*0.78, -swR*0.58);
+    ctx.stroke();
+    // center column
+    ctx.strokeStyle = gripGrad;
+    ctx.lineWidth = Math.max(7, w*0.016);
+    ctx.beginPath(); ctx.moveTo(0,-swR*0.55); ctx.lineTo(0,-swR*0.05); ctx.stroke();
+
+    // small central display
+    const dispGrad = ctx.createLinearGradient(0,-swR*0.66,0,-swR*0.42);
+    dispGrad.addColorStop(0,'#1A1D21'); dispGrad.addColorStop(1,'#050506');
+    ctx.fillStyle = dispGrad;
+    roundRectPath(-swR*0.22, -swR*0.66, swR*0.44, swR*0.24, 3);
+    ctx.fill();
+    ctx.fillStyle='#4CD964';
+    ctx.shadowColor='#4CD964'; ctx.shadowBlur=4;
+    roundRectPath(-swR*0.16, -swR*0.60, swR*0.32, swR*0.12, 2);
+    ctx.fill();
+    ctx.shadowBlur=0;
+
+    // button accents with a small glossy highlight each
+    [[-swR*0.55,'#E53935'],[swR*0.55,'#4CAF50']].forEach(([bx,color])=>{
+      ctx.fillStyle=color;
+      ctx.beginPath(); ctx.arc(bx, -swR*0.30, swR*0.07, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.5)';
+      ctx.beginPath(); ctx.arc(bx-swR*0.02, -swR*0.32, swR*0.025, 0, Math.PI*2); ctx.fill();
+    });
+
+    ctx.restore();
+  }
+
+  // Project a world point (worldX offset from road center, worldZDist
+  // distance ahead of camera, on the flat ground plane) into screen
+  // space. Standard perspective divide: a point at world height -camHeight
+  // relative to the camera (i.e. the ground, since the camera sits
+  // camHeight above it) maps to screenY = halfH + (camHeight/z)*camDepth.
+  // x maps the same way: screenX = halfW + (worldX/z)*camDepth.
+  function projectPoint(worldX, worldZDist, camDepth, camHeight, halfW, halfH){
+    const z = Math.max(1, worldZDist);
+    const scale = camDepth / z;
+    return {
+      x: halfW + scale * worldX * halfW,
+      y: halfH + scale * camHeight * halfH,
+      scale: scale
+    };
+  }
+
+  function render(){
+    ctx.save();
+    ctx.scale(dpr,dpr);
+
+    const halfW = viewW/2, halfH = viewH/2;
+    const isCockpit = viewMode==='cockpit';
+    const camHeight = isCockpit? CAMERA_HEIGHT_COCKPIT: CAMERA_HEIGHT_CHASE;
+    const camDepth = isCockpit? CAMERA_DEPTH_COCKPIT: CAMERA_DEPTH_CHASE;
+    // Chase cam sits behind the player's z; cockpit cam sits basically at the player's z
+    // (still set back a little so the very-nearest road doesn't degenerate to infinity).
+    const camZBehind = isCockpit? 90 : 420;
+
+    const horizonY = halfH; // true vanishing point sits at screen vertical center
+    renderBackground(halfW, viewH, horizonY);
+    ctx.fillStyle = '#6CB144';
+    ctx.fillRect(0,horizonY,viewW,viewH-horizonY);
+
+    const baseSegIdx = findSegmentIndex(player.z);
+    const baseFrac = (player.z % SEG_LEN) / SEG_LEN;
+    const camX = player.x * ROAD_WIDTH; // camera follows player laterally (world units)
+
+    // Integrate curve -> world X for each upcoming segment boundary, starting from
+    // the player's current segment (world X = 0 at the player's own segment start).
+    const boundaryX = [0];
+    const boundaryCurveAccum = [0];
+    let accCurve = 0, accX = 0;
+    for(let n=0;n<DRAW_DISTANCE;n++){
+      const seg = N[(baseSegIdx+n)%N.length];
+      accCurve += seg.curve;
+      accX += accCurve;
+      boundaryCurveAccum.push(accCurve);
+      boundaryX.push(accX);
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,horizonY-1,viewW,viewH-horizonY+1);
+    ctx.clip();
+
+    const spriteQueue = []; // far-to-near, drawn after road for correct overlap
+
+    // z-distance from camera to the *start* of segment n (n=0 is player's own segment)
+    function segCamZ(n){
+      // distance from camera to near edge of segment n, accounting for how far
+      // through the current segment the player already is, plus camera setback.
+      return (n - baseFrac) * SEG_LEN + camZBehind;
+    }
+
+    for(let n=DRAW_DISTANCE-1;n>=0;n--){
+      const seg = N[(baseSegIdx+n)%N.length];
+      const z1 = segCamZ(n);
+      const z2 = segCamZ(n+1);
+      if(z2<=1) continue;
+
+      const wx1 = boundaryX[n]   - camX;
+      const wx2 = boundaryX[n+1] - camX;
+
+      const p1 = projectPoint(wx1, z1, camDepth, camHeight, halfW, halfH);
+      const p2 = projectPoint(wx2, z2, camDepth, camHeight, halfW, halfH);
+
+      const y1 = Math.min(viewH, p1.y);
+      const y2 = Math.min(viewH, p2.y);
+      if(y2 >= y1) continue; // behind camera or degenerate (road is flat, so nearer segments always project lower on screen)
+
+      const sw1 = p1.scale * ROAD_WIDTH * halfW;
+      const sw2 = p2.scale * ROAD_WIDTH * halfW;
+      const sx1 = p1.x, sx2 = p2.x;
+
+      // grass band under/around this segment for a clean strip of alternating color
+      ctx.fillStyle = seg.color==='dark' ? '#63A83E' : '#6CB144';
+      ctx.fillRect(0, y2, viewW, (y1-y2)+1);
+
+      // road surface
+      const roadColor = seg.color==='dark' ? '#454B53' : '#4E555E';
+      renderPolygon(sx1-sw1, y1, sx1+sw1, y1, sx2+sw2, y2, sx2-sw2, y2, roadColor);
+
+      // rumble strips
+      const rw1 = sw1*0.14, rw2 = sw2*0.14;
+      const rumbleColor = seg.color==='dark' ? '#F5F5F5' : '#E53935';
+      renderPolygon(sx1-sw1-rw1, y1, sx1-sw1, y1, sx2-sw2, y2, sx2-sw2-rw2, y2, rumbleColor);
+      renderPolygon(sx1+sw1, y1, sx1+sw1+rw1, y1, sx2+sw2+rw2, y2, sx2+sw2, y2, rumbleColor);
+
+      // center lane dashes
+      if(seg.color==='light'){
+        const lw1 = sw1*0.035, lw2 = sw2*0.035;
+        renderPolygon(sx1-lw1, y1, sx1+lw1, y1, sx2+lw2, y2, sx2-lw2, y2, '#FFFFFF');
+      }
+
+      // sidewalk strip beyond rumble
+      const sw1b = sw1*0.32, sw2b = sw2*0.32;
+      const sideColor = seg.color==='dark' ? '#D8CBB0' : '#E6DAC0';
+      renderPolygon(sx1-sw1-rw1-sw1b, y1, sx1-sw1-rw1, y1, sx2-sw2-rw2, y2, sx2-sw2-rw2-sw2b, y2, sideColor);
+      renderPolygon(sx1+sw1+rw1, y1, sx1+sw1+rw1+sw1b, y1, sx2+sw2+rw2+sw2b, y2, sx2+sw2+rw2, y2, sideColor);
+
+      // queue roadside scenery at the near edge of this segment.
+      // Convert projection scale to a pixel-scale multiplier the same way
+      // road width is converted (scale*halfW), so a building/tree reads as
+      // roughly one-lane-width tall up close and shrinks correctly with distance.
+      const spritePx = p1.scale * halfW;
+      if(spritePx>0.01 && spritePx<6){
+        if(seg.sceneryLeft){
+          spriteQueue.push({kind:'scenery', spec:seg.sceneryLeft, cx: sx1-sw1-rw1-sw1b*1.5, groundY:y1, scale:spritePx});
+        }
+        if(seg.sceneryRight){
+          spriteQueue.push({kind:'scenery', spec:seg.sceneryRight, cx: sx1+sw1+rw1+sw1b*1.5, groundY:y1, scale:spritePx});
+        }
+      }
+
+      // queue traffic cars that fall within this segment
+      traffic.forEach(car=>{
+        let relZ = car.z - player.z;
+        if(relZ < -TRACK_LEN/2) relZ += TRACK_LEN;
+        if(relZ > TRACK_LEN/2) relZ -= TRACK_LEN;
+        // which segment offset (from player's segment) does this car sit in?
+        const carSegOffset = Math.floor((player.z + relZ) / SEG_LEN) - baseSegIdx;
+        if(carSegOffset === n){
+          const carZ = relZ + camZBehind;
+          if(carZ > 1){
+            // interpolate the road's center-line X at this car's exact depth within the segment
+            const tFrac = Math.max(0, Math.min(1, (carZ - z1) / Math.max(1,(z2-z1))));
+            const roadCenterX = wx1 + (wx2-wx1)*tFrac;
+            const carWorldX = roadCenterX + car.x*ROAD_WIDTH;
+            const carProj = projectPoint(carWorldX, carZ, camDepth, camHeight, halfW, halfH);
+            const carPx = carProj.scale * halfW;
+            if(carPx>0.008 && carPx<8){
+              spriteQueue.push({kind:'car', car, cx:carProj.x, groundY:carProj.y, scale:carPx});
+            }
+          }
+        }
+      });
+    }
+
+    // atmospheric depth cue: a soft haze band right at the horizon (fakes
+    // distance fog blending road/scenery into the sky) plus a very subtle
+    // vignette-style darkening toward the bottom edge for contrast/depth.
+    const hazeGrad = ctx.createLinearGradient(0,horizonY,0,horizonY+viewH*0.10);
+    hazeGrad.addColorStop(0,'rgba(205,239,255,0.55)');
+    hazeGrad.addColorStop(1,'rgba(205,239,255,0)');
+    ctx.fillStyle = hazeGrad;
+    ctx.fillRect(0,horizonY,viewW,viewH*0.10);
+
+    const depthGrad = ctx.createLinearGradient(0,horizonY,0,viewH);
+    depthGrad.addColorStop(0,'rgba(0,0,0,0)');
+    depthGrad.addColorStop(0.7,'rgba(0,0,0,0)');
+    depthGrad.addColorStop(1,'rgba(0,0,0,0.12)');
+    ctx.fillStyle = depthGrad;
+    ctx.fillRect(0,horizonY,viewW,viewH-horizonY);
+
+    spriteQueue.forEach(s=>{
+      if(s.kind==='scenery'){
+        if(s.spec.type==='building') drawBuildingSprite(s.cx, s.groundY, s.scale, s.spec);
+        else drawTreeSprite(s.cx, s.groundY, s.scale, s.spec);
+      } else if(s.kind==='car'){
+        drawCarSprite(s.cx, s.groundY, s.scale, s.car.colors, false);
+      }
+    });
+
+    ctx.restore(); // clip
+
+    if(isCockpit){
+      drawCockpit();
+    } else {
+      drawPlayerChaseSprite();
+    }
+
+    ctx.restore(); // scale
+  }
+
+  /* =========================================================
+     LOOP
+  ========================================================= */
+  function loop(now){
+    const dt = Math.max(0, Math.min(0.05,(now-lastTime)/1000));
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  resizeCanvas();
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
